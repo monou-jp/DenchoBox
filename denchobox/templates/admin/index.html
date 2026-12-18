@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}管理{% endblock %}
+{% block content %}
+{% include "admin/_nav.html" %}
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="dbx-card">
+      <div class="dbx-card-h">電子取引データ保存の要件 — いまの状態</div>
+      <ul class="list-group list-group-flush req-status">
+      {% for name, ok, detail in status %}
+        <li class="list-group-item d-flex gap-2"><i class="bi {% if ok %}bi-check-circle-fill{% else %}bi-exclamation-triangle-fill{% endif %} mt-1"></i>
+          <div><div class="fw-semibold small">{{ name }}</div><div class="small text-muted">{{ detail }}</div></div></li>
+      {% endfor %}
+      </ul>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="dbx-card dbx-card-b small">
+      <div class="fw-semibold">保存期間</div>
+      <div>{{ '法人' if settings.get('entity_type') == 'corporation' else '個人事業主' }}・{{ settings.get('retention_years') }}年</div>
+      <div class="mt-2">保存期限を過ぎたデータ: {{ candidates }} 件／廃棄申請中: {{ pending }} 件</div>
+      <a href="{{ url('/admin/retention') }}">保存期間・廃棄へ</a>
+    </div>
+    <div class="dbx-card dbx-card-b small mt-3">
+      <div class="fw-semibold">定期的にやること</div>
+      <ul class="mb-0 ps-3"><li>毎日：整合性チェックと外部保管状況の確認</li><li>毎日：バックアップを別の場所へ</li>
+      <li>年1回：ユーザーと権限の見直し</li><li>事務処理規程の備付け（手入力運用がある場合）</li></ul>
+    </div>
+  </div>
+</div>
+{% endblock %}

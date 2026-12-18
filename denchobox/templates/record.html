@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status_badges, csrf_field, reason_select with context %}
+{% block title %}{{ rec.record_no }}{% endblock %}
+{% set f = rec.current_file() %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-center gap-2 mt-3 mb-2">
+  <a href="javascript:history.back()" class="btn btn-sm btn-light border no-print"><i class="bi bi-arrow-left"></i></a>
+  <span class="recno">{{ rec.record_no }}</span>
+  <h1 class="h5 mb-0 fw-bold">{{ rec.partner_name or (f.original_name if f else '') }}</h1>
+  {{ status_badges(rec) }}
+  <div class="ms-auto d-flex gap-2 no-print">
+    {% if user.can_audit and history_count %}<a class="btn btn-sm btn-light border" href="{{ url('/records/%d/history' % rec.id) }}"><i class="bi bi-clock-history"></i> 履歴</a>{% endif %}
+    <a class="btn btn-sm btn-light border" href="{{ url('/records/%d/print' % rec.id) }}" target="_blank"><i class="bi bi-printer"></i> 印刷</a>
+  </div>
+</div>
+
+{% if rec.status == 'cancelled' %}
+<div class="alert alert-secondary d-flex align-items-center gap-2">
+  <i class="bi bi-x-circle"></i><div class="flex-grow-1">このデータは取り消されています（論理削除）。原本と取引情報はそのまま保存されています。</div>
+  {% if editable %}<form method="post" action="{{ url('/records/%d/restore' % rec.id) }}">{{ csrf_field() }}<input type="hidden" name="_revision" value="{{ revision }}"><button class="btn btn-sm btn-outline-secondary">取り消しを元に戻す</button></form>{% endif %}
+</div>
+{% elif rec.status == 'purged' %}
+<div class="alert alert-secondary">保存期間の経過後に原本を廃棄しました。取引情報と廃棄の記録のみ残っています。</div>
+{% endif %}
+
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="viewer">
+      {% if not f or f.purged %}<div class="text-muted p-5">原本はありません</div>
+      {% elif f.mime == 'application/pdf' %}<div class="pdfview w-100 align-self-stretch" data-src="{{ url('/records/%d/file/%d' % (rec.id, f.version), inline=1) }}"><div class="text-muted p-5 text-center"><span class="spinner-border spinner-border-sm"></span> 原本を表示しています…</div></div>
+      {% elif f.mime.startswith('image/') and f.mime != 'image/svg+xml' %}<img src="{{ url('/records/%d/file/%d' % (rec.id, f.version), inline=1) }}" alt="原本">
+      {% elif preview %}
+        <div class="w-100 bg-white p-2 align-self-stretch overflow-auto" style="max-height:72vh">
+          <div class="small text-muted mb-1">CSV の内容（表示用。原本は変換せず保存されています・{{ preview.encoding }}）</div>
+          <table class="table table-sm table-bordered small mb-0">{% for row in preview.rows %}{% set outer = loop %}<tr>{% for c in row %}{% if outer.first %}<th>{{ c }}</th>{% else %}<td>{{ c }}</td>{% endif %}{% endfor %}</tr>{% endfor %}</table>
+        </div>
+      {% else %}<div class="text-center p-5"><i class="bi bi-file-earmark fs-1 text-muted"></i><div class="mt-2">{{ f.original_name }}</div>
+        <a class="btn btn-sm btn-outline-primary mt-2" href="{{ url('/records/%d/file/%d' % (rec.id, f.version)) }}">ダウンロードして開く</a></div>{% endif %}
+    </div>
+    <div class="dbx-card mt-3">
+      <div class="dbx-card-h small">原本ファイル（{{ rec.files()|length }} 版）</div>
+      <ul class="list-group list-group-flush small">
+      {% for v in rec.files() %}
+        <li class="list-group-item">
+          <div class="d-flex justify-content-between flex-wrap gap-2">
+            <div><span class="badge text-bg-light border">版{{ v.version }}</span>{% if loop.first %} <span class="badge text-bg-primary">最新</span>{% endif %}
+              {% if v.purged %}<s>{{ v.original_name }}</s>（廃棄済み）{% else %}<a href="{{ url('/records/%d/file/%d' % (rec.id, v.version)) }}">{{ v.original_name }}</a>{% endif %}
+              <span class="text-muted">{{ v.size|size }}</span></div>
+            <div class="text-muted">{{ v.uploaded_at|dt }} {{ v.uploaded_by.name if v.uploaded_by else '' }}</div>
+          </div>
+          {% if user.can_audit and v.reason %}<div class="text-muted">差し替え理由: {{ v.reason }}</div>{% endif %}
+          {% if user.can_audit %}<div class="hash">SHA-256: {{ v.sha256 }}{% if v.timestamp_at %} ／ タイムスタンプ: {{ v.timestamp_at|dt }}{% endif %}</div>{% endif %}
+        </li>
+      {% endfor %}
+      </ul>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    {% if rec.status == 'draft' and editable %}
+    {# ---------- 未確定：入力して確定 ---------- #}
+    <form class="dbx-card" method="post" action="{{ url('/records/%d/save' % rec.id) }}" x-data="{ s: {{ sugg|tojson|forceescape }} }">
+      {{ csrf_field() }}<input type="hidden" name="_revision" value="{{ revision }}">
+      <div class="dbx-card-h"><i class="bi bi-pencil-square"></i> 取引情報を確認して確定</div>
+      <div class="dbx-card-b">
+        {% if sugg %}<div class="alert alert-info py-2 small"><i class="bi bi-magic"></i> ファイルから候補を読み取りました。内容を確かめてください。
+          <button type="button" class="btn btn-sm btn-link p-0 ms-1" @click="Object.entries(s).forEach(([k,v]) => { const el = $root.querySelector('[name='+k+']'); if (el && !el.value) el.value = v })">候補をすべて入れる</button></div>{% endif %}
+        {% include "_record_fields.html" %}
+        <div class="d-flex flex-wrap gap-2 mt-3">
+          <button class="btn btn-primary" name="action" value="confirm"><i class="bi bi-check2"></i> 確定</button>
+          {% if draft_count > 1 %}<button class="btn btn-outline-primary" name="action" value="confirm" onclick="this.form.next_draft.value=1">確定して次へ</button>{% endif %}
+          <button class="btn btn-light border" name="action" value="save">一時保存</button>
+          <input type="hidden" name="next_draft" value="">
+        </div>
+      </div>
+    </form>
+    <form class="mt-2 text-end" method="post" action="{{ url('/records/%d/cancel' % rec.id) }}" onsubmit="return confirm('このデータを取り消しますか？（あとで元に戻せます）')">
+      {{ csrf_field() }}<input type="hidden" name="_revision" value="{{ revision }}"><input type="hidden" name="reason" value="誤って登録した書類の取り消し">
+      <button class="btn btn-sm btn-link text-secondary">間違えて入れた場合は取り消す</button></form>
+
+    {% else %}
+    {# ---------- 確定済み：表示＋訂正 ---------- #}
+    <div class="dbx-card" x-data="{ edit: false }">
+      <div class="dbx-card-h d-flex justify-content-between align-items-center">
+        <span>取引情報</span>
+        {% if editable and rec.status == 'active' %}<button class="btn btn-sm btn-light border no-print" @click="edit = !edit" x-text="edit ? 'やめる' : '訂正する'">訂正する</button>{% endif %}
+      </div>
+      <div class="dbx-card-b" x-show="!edit">
+        <dl class="row mb-0">
+          <dt class="col-4 fw-normal text-muted">取引年月日</dt><dd class="col-8">{{ rec.txn_date or '—' }}</dd>
+          <dt class="col-4 fw-normal text-muted">取引金額</dt><dd class="col-8 fs-5 fw-semibold">{{ rec.amount|yen }} <small class="fs-6 fw-normal">円</small></dd>
+          <dt class="col-4 fw-normal text-muted">取引先</dt><dd class="col-8">{{ rec.partner_name }}</dd>
+          <dt class="col-4 fw-normal text-muted">書類の種類</dt><dd class="col-8">{{ rec.doc_type }}（{{ rec.direction_label }}）</dd>
+          <dt class="col-4 fw-normal text-muted">登録番号</dt><dd class="col-8">{{ rec.invoice_no or '—' }}
+            {% if invoice_ok is false %}<span class="badge text-bg-warning">番号の形式を確認</span>{% endif %}
+            {% if invoice_check %}<div class="small {% if invoice_check.ok %}text-success{% else %}text-danger{% endif %}">{{ invoice_check.message or invoice_check.name or '' }}</div>{% endif %}</dd>
+          {% if rec.doc_number %}<dt class="col-4 fw-normal text-muted">書類番号</dt><dd class="col-8">{{ rec.doc_number }}</dd>{% endif %}
+          {% if rec.memo %}<dt class="col-4 fw-normal text-muted">メモ</dt><dd class="col-8" style="white-space:pre-wrap">{{ rec.memo }}</dd>{% endif %}
+          <dt class="col-4 fw-normal text-muted">登録</dt><dd class="col-8 small">{{ rec.created_at|dt }} {{ rec.created_by.name if rec.created_by else '' }}</dd>
+          <dt class="col-4 fw-normal text-muted">保存期限</dt><dd class="col-8 small">{{ rec.retention_until or '—' }}</dd>
+        </dl>
+      </div>
+      {% if editable and rec.status == 'active' %}
+      <form method="post" action="{{ url('/records/%d/save' % rec.id) }}" class="dbx-card-b" x-show="edit" x-cloak>
+        {{ csrf_field() }}<input type="hidden" name="_revision" value="{{ revision }}">
+        {% include "_record_fields.html" %}
+        <div class="mt-3"><label class="form-label small req">訂正の理由</label>{{ reason_select(reasons) }}</div>
+        <button class="btn btn-primary mt-3"><i class="bi bi-save"></i> 訂正を保存</button>
+        <div class="dbx-sub mt-2">訂正前の内容・日時・実行者・理由は自動で履歴に残ります。</div>
+      </form>
+      {% endif %}
+    </div>
+
+    {% if editable and rec.status == 'active' %}
+    <div class="accordion mt-3 no-print" id="more">
+      <div class="accordion-item">
+        <h2 class="accordion-header"><button class="accordion-button collapsed py-2 small" data-bs-toggle="collapse" data-bs-target="#rep">原本を差し替える（新しい版として追加）</button></h2>
+        <div id="rep" class="accordion-collapse collapse" data-bs-parent="#more"><div class="accordion-body">
+          <form method="post" action="{{ url('/records/%d/replace' % rec.id) }}" enctype="multipart/form-data">
+            {{ csrf_field() }}<input type="hidden" name="_revision" value="{{ revision }}">
+            <input type="file" name="file" class="form-control form-control-sm" required>
+            <div class="mt-2">{{ reason_select(reasons) }}</div>
+            <button class="btn btn-sm btn-outline-primary mt-2">新しい版を追加</button>
+            <div class="dbx-sub mt-1">今の原本は消えずに「以前の版」として残ります。</div>
+          </form></div></div>
+      </div>
+      <div class="accordion-item">
+        <h2 class="accordion-header"><button class="accordion-button collapsed py-2 small" data-bs-toggle="collapse" data-bs-target="#can">取り消す</button></h2>
+        <div id="can" class="accordion-collapse collapse" data-bs-parent="#more"><div class="accordion-body">
+          <form method="post" action="{{ url('/records/%d/cancel' % rec.id) }}">
+            {{ csrf_field() }}<input type="hidden" name="_revision" value="{{ revision }}">
+            {{ reason_select(reasons) }}
+            <button class="btn btn-sm btn-outline-danger mt-2">取り消す</button>
+            <div class="dbx-sub mt-1">取り消しても消去はされず、あとで元に戻せます。</div>
+          </form></div></div>
+      </div>
+    </div>
+    {% elif rec.status == 'active' and settings.get_bool('no_edit_mode') and user.can_edit %}
+    <div class="dbx-sub mt-2"><i class="bi bi-lock"></i> 「訂正削除できないモード」のため、確定後は変更できません。</div>
+    {% endif %}
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ url('/static/pdfview.mjs') }}"></script>{% endblock %}

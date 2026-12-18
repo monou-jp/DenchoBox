@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_field with context %}
+{% block title %}バックアップ{% endblock %}
+{% block content %}
+{% include "admin/_nav.html" %}
+<div class="row g-3">
+<div class="col-lg-6"><div class="dbx-card dbx-card-b">
+  <div class="fw-semibold mb-2">今すぐバックアップをダウンロード</div>
+  <p class="small">{% if encrypted %}データベース・原本を暗号化した .dbx を作成します。復元には保存用鍵が必要です。{% else %}暗号化は無効です。SQLite ではデータベースと原本、PostgreSQLでは原本のみをまとめた ZIP を作ります。{% endif %}データが多いと時間がかかります。ダウンロードしたファイルは、サーバとは別の場所（外付けディスク、別のクラウド等）に保管してください。</p>
+  <form method="post">{{ csrf_field() }}<p>バックアップにはパスワードハッシュ・2要素認証鍵が含まれます。暗号化して保管してください。</p><input type="password" name="password" placeholder="現在のパスワード" required autocomplete="current-password" class="form-control mb-2"><button class="btn btn-primary"><i class="bi bi-download"></i> バックアップを作成</button></form>
+</div></div>
+<div class="col-lg-6"><div class="dbx-card dbx-card-b small">
+  <div class="fw-semibold mb-2">自動バックアップ（推奨）</div>
+  サーバの cron に登録します（毎日3時、30世代保存の例）:
+  <pre class="bg-light p-2">0 3 * * * cd /path/to/denchobox && python3 manage.py backup /path/to/backups --keep 30</pre>
+  <div class="fw-semibold mt-3 mb-1">復元</div>
+  <pre class="bg-light p-2">python3 manage.py restore denchobox_backup_XXXX.{{ "dbx" if encrypted else "zip" }} --force
+python3 manage.py verify</pre>
+  復元前のデータは <code>data/restore_saved_識別子/</code> に退避されます。手順の詳細は docs/operation.md を参照してください。
+</div></div>
+</div>
+{% endblock %}

@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}使い方・制度の説明{% endblock %}
+{% block content %}
+<h1 class="dbx-page-title">使い方・制度の説明</h1>
+<div class="row g-3">
+<div class="col-lg-8">
+<div class="dbx-card dbx-card-b">
+  <h2 class="h6 fw-bold">毎日の使い方は3つだけ</h2>
+  <ol>
+    <li><strong>入れる</strong> — メールで届いたPDFやダウンロードした領収書を、トップ画面にドラッグ＆ドロップします。原本はそのまま保存され、ハッシュ値・日時・登録者が自動で記録されます。</li>
+    <li><strong>確定する</strong> — 「未確定」から1件ずつ開き、取引年月日・取引金額・取引先を確かめて「確定」します。ファイル名やPDFの本文から候補を自動で入れます。</li>
+    <li><strong>探す・見る</strong> — 「探す」で日付・金額の範囲や取引先を組み合わせて検索し、原本を画面で確認・印刷・ダウンロードできます。</li>
+  </ol>
+  <p class="small text-muted mb-0">間違えたら、データを開いて「訂正する」。理由を選んで保存するだけで、訂正前の内容は自動で履歴に残ります。取り消し（論理削除）も同じ画面からでき、あとで元に戻せます。</p>
+</div>
+
+<div class="dbx-card dbx-card-b mt-3" id="scan">
+  <h2 class="h6 fw-bold">対象になるもの・ならないもの</h2>
+  <p class="small">このツールは、電子帳簿保存法の「電子取引データの保存」のためのものです。</p>
+  <div class="row small">
+    <div class="col-md-6"><div class="fw-semibold text-success"><i class="bi bi-check-circle"></i> 対象</div>
+      <ul><li>メールに添付されてきた請求書・領収書のPDF</li><li>ネットショップやWebサービスからダウンロードした領収書</li>
+      <li>クレジットカードや口座の利用明細（CSV・PDF）</li><li>自分が電子で発行・送付した請求書の控え</li></ul></div>
+    <div class="col-md-6"><div class="fw-semibold text-danger"><i class="bi bi-x-circle"></i> 対象外（スキャナ保存という別制度）</div>
+      <ul><li>紙で受け取った領収書をスマホで撮影した画像</li><li>紙の請求書をスキャナで読み取ったPDF</li></ul>
+      <div class="text-muted">紙の書類を電子化して紙を捨てるには、スキャナ保存の要件（入力期限・解像度・タイムスタンプ等）を別途満たす必要があります。紙の書類は紙のまま保存してください。</div></div>
+  </div>
+</div>
+
+<div class="dbx-card dbx-card-b mt-3" id="search-relief">
+  <h2 class="h6 fw-bold">検索機能の要件と、規模による緩和</h2>
+  <p class="small">電子取引データは、原則として次の条件で検索できるようにしておく必要があります。このソフトはすべて標準で満たしています。</p>
+  <ul class="small"><li>取引年月日・取引金額・取引先で検索できる</li><li>日付と金額は範囲を指定して検索できる</li><li>2つ以上の項目を組み合わせて検索できる</li></ul>
+  <p class="small">国税庁の説明（令和5年度改正後・2026年10月時点で確認）では、<strong>基準期間（2年前）の売上高が5,000万円以下</strong>の事業者は、税務職員の「ダウンロードの求め」に応じられるようにしておけば、検索要件がすべて不要になります。
+  また、税務職員の「ダウンロードの求め」に応じられる場合は、上の「範囲指定」と「組み合わせ」の要件は不要とされています。</p>
+  <p class="small text-muted mb-0">緩和の対象でも、取引年月日・金額・取引先を入れておくと、税務調査や日々の経理で探す手間が大きく減ります。このソフトでは確定時に必須にしています。</p>
+</div>
+
+<div class="dbx-card dbx-card-b mt-3">
+  <h2 class="h6 fw-bold">税務調査でデータを求められたら</h2>
+  <ol class="small mb-0"><li>「探す」で対象の期間などを指定して検索します（条件なしなら全件）。</li>
+  <li>「原本ごと一括ダウンロード」を押すと、原本ファイル・取引情報一覧（CSV）{% if user.can_audit %}・訂正削除履歴（CSV）・ハッシュ一覧{% endif %}をまとめたZIPができます。</li>
+  <li>画面で見せる場合は、検索結果から各データを開き、原本と取引情報を表示します。紙が必要なら「一覧を印刷」「印刷」を使います。</li></ol>
+</div>
+</div>
+<div class="col-lg-4">
+  <div class="dbx-card dbx-card-b small">
+    <div class="fw-semibold mb-1">ご注意</div>
+    このソフトは電子帳簿保存法（電子取引）の要件を満たす運用ができるよう設計していますが、JIIMA認証は取得していません。
+    要件対応表と詳細マニュアルを同梱しています。税務上の最終判断は顧問税理士・税務署に確認してください。
+    <hr>
+    <div class="fw-semibold mb-1">導入・カスタマイズ</div>
+    サーバ設置代行、会計ソフト連携、税理士事務所向け複数顧問先管理、認証申請に向けた改修などは
+    <a href="https://monou.jp/contact" target="_blank" rel="noopener">門王</a>にご相談ください。
+  </div>
+</div>
+</div>
+{% endblock %}

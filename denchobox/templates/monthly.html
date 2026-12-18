@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_field with context %}
+{% block title %}月次確認{% endblock %}
+{% block content %}
+<h1 class="dbx-page-title">月次確認</h1>
+<p class="dbx-sub">取引年月ごとの件数と合計です。顧問税理士などの閲覧者（または管理者）が、確認した月に印を付けます。月をクリックするとその月のデータを表示します。</p>
+<div class="dbx-card">
+  <div class="table-responsive">
+  <table class="table table-dbx mb-0">
+    <thead><tr><th>取引年月</th><th class="text-end">件数</th><th class="amount">合計（円）</th><th>確認</th><th></th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      {% set y, m = r.ym.split('-') %}
+      <tr>
+        <td><a href="{{ url('/search', date_from=r.ym ~ '-01', date_to=r.ym ~ '-31') }}">{{ y }}年{{ m|int }}月</a></td>
+        <td class="text-end">{{ r.count }}</td><td class="amount">{{ r.total|yen }}</td>
+        <td class="small">{% if r.check %}<span class="badge text-bg-success"><i class="bi bi-check2"></i> 確認済み</span> {{ r.check.checked_by.name }}（{{ r.check.checked_at|dt('%m/%d') }}）
+          {% if r.check.comment %}<div class="text-muted">{{ r.check.comment }}</div>{% endif %}{% endif %}</td>
+        <td class="text-end">
+          {% if user.role in ('viewer', 'admin') %}
+            {% if r.check %}
+            <form method="post" class="d-inline">{{ csrf_field() }}<input type="hidden" name="ym" value="{{ r.ym }}"><input type="hidden" name="action" value="uncheck"><button class="btn btn-sm btn-link text-secondary">取り消す</button></form>
+            {% else %}
+            <form method="post" class="d-flex gap-1 justify-content-end">{{ csrf_field() }}<input type="hidden" name="ym" value="{{ r.ym }}">
+              <input class="form-control form-control-sm" name="comment" placeholder="コメント（任意）" style="max-width:200px">
+              <button class="btn btn-sm btn-outline-primary text-nowrap">確認済みにする</button></form>
+            {% endif %}
+          {% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% endblock %}

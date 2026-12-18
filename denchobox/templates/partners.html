@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_field with context %}
+{% block title %}取引先{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-center gap-2">
+  <h1 class="dbx-page-title me-auto">取引先</h1>
+  <a class="btn btn-sm btn-light border" href="{{ url('/partners/export.csv') }}"><i class="bi bi-download"></i> CSV出力</a>
+  <form method="post" action="{{ url('/partners/import') }}" enctype="multipart/form-data" class="d-flex gap-1">{{ csrf_field() }}
+    <input type="file" name="file" accept=".csv" class="form-control form-control-sm" required style="max-width:200px">
+    <button class="btn btn-sm btn-light border">CSV取り込み</button></form>
+</div>
+<p class="dbx-sub">入力補助用の一覧です。ここで名前を変えても、保存済みの取引データの取引先名は変わりません（変える場合は各データを訂正してください）。CSV の見出し: 取引先, フリガナ, 登録番号, メモ</p>
+<div class="dbx-card" x-data="{ e: null }">
+  <div class="table-responsive">
+  <table class="table table-dbx mb-0">
+    <thead><tr><th>取引先</th><th>フリガナ</th><th>登録番号</th><th class="text-end">件数</th><th></th></tr></thead>
+    <tbody>
+    {% for p in items %}
+      <tr class="{% if not p.active %}text-muted{% endif %}">
+        <td>{{ p.name }}{% if not p.active %} <span class="badge text-bg-light border">非表示</span>{% endif %}</td><td class="small">{{ p.kana }}</td>
+        <td class="small">{{ p.invoice_no }}{% if p.invoice_no and not valid(p.invoice_no) %} <span class="badge text-bg-warning" title="チェックディジットが一致しません">要確認</span>{% endif %}</td>
+        <td class="text-end">{{ counts.get(p.name, 0) }}</td>
+        <td class="text-end"><button class="btn btn-sm btn-link" @click="e = {{ {'id': p.id, 'name': p.name, 'kana': p.kana, 'invoice_no': p.invoice_no, 'note': p.note, 'active': p.active}|tojson|forceescape }}">編集</button></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  <form method="post" class="dbx-card-b border-top">{{ csrf_field() }}
+    <div class="small fw-semibold mb-2" x-text="e ? '編集' : '追加'">追加</div>
+    <input type="hidden" name="id" :value="e ? e.id : ''">
+    <div class="row g-2">
+      <div class="col-md-4"><input class="form-control form-control-sm" name="name" placeholder="取引先名" :value="e ? e.name : ''" required></div>
+      <div class="col-md-3"><input class="form-control form-control-sm" name="kana" placeholder="フリガナ" :value="e ? e.kana : ''"></div>
+      <div class="col-md-3"><input class="form-control form-control-sm" name="invoice_no" placeholder="登録番号 T+13桁" :value="e ? e.invoice_no : ''"></div>
+      <div class="col-md-2"><select class="form-select form-select-sm" name="active"><option value="1">表示</option><option value="0" :selected="e && !e.active">非表示</option></select></div>
+      <div class="col-md-10"><input class="form-control form-control-sm" name="note" placeholder="メモ" :value="e ? e.note : ''"></div>
+      <div class="col-md-2 d-flex gap-1"><button class="btn btn-sm btn-primary flex-grow-1">保存</button><button type="button" class="btn btn-sm btn-light border" x-show="e" @click="e = null">×</button></div>
+    </div>
+  </form>
+</div>
+{% endblock %}

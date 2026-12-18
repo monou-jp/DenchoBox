@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}初期設定{% endblock %}
+{% block content %}
+<div class="row justify-content-center mt-4">
+<div class="col-lg-7">
+  <div class="text-center mb-3"><span class="dbx-brand justify-content-center"><span class="mark"><i class="bi bi-archive"></i></span><span>DenchoBox<br><small>初期設定</small></span></span></div>
+  <div class="step-dots text-center mb-3">{% for i in range(1,5) %}<span class="{% if i <= step %}on{% endif %}"></span>{% endfor %}</div>
+  <form class="dbx-card dbx-card-b" method="post" action="{{ url('/setup', step=step) }}">
+    <input type="hidden" name="_csrf" value="{{ csrf }}">
+    {% if error %}<div class="alert alert-danger py-2">{{ error }}</div>{% endif %}
+
+    {% if step == 1 %}
+    <h1 class="h5 fw-bold">1. 事業者と管理者</h1>
+    <p class="dbx-sub">事業者名は帳票や事務処理規程に差し込まれます。管理者は、ユーザー管理・設定・監査画面を使える人です（1人で使う場合はあなた自身）。</p>
+    <div class="row g-2">
+      <div class="col-md-7"><label class="form-label small req">事業者名（屋号・法人名）</label><input class="form-control" name="business_name" value="{{ form.getunicode('business_name','') }}" required></div>
+      <div class="col-md-5"><label class="form-label small">代表者名</label><input class="form-control" name="representative" value="{{ form.getunicode('representative','') }}"></div>
+      <div class="col-md-6"><label class="form-label small req">管理者のログインID</label><input class="form-control" name="login" value="{{ form.getunicode('login','') }}" autocomplete="username" required></div>
+      <div class="col-md-6"><label class="form-label small">表示名</label><input class="form-control" name="name" value="{{ form.getunicode('name','') }}"></div>
+      <div class="col-md-6"><label class="form-label small req">パスワード（10文字以上・英字と数字）</label><input type="password" class="form-control" name="password" autocomplete="new-password" required></div>
+      <div class="col-md-6"><label class="form-label small req">パスワード（確認）</label><input type="password" class="form-control" name="password2" autocomplete="new-password" required></div>
+    </div>
+
+    {% elif step == 2 %}
+    <h1 class="h5 fw-bold">2. 保存期間</h1>
+    <p class="dbx-sub">保存期限は取引日から自動で計算されます。迷ったら「個人事業主・7年」のままで構いません（あとで管理画面から変更できます）。</p>
+    <div class="row g-2">
+      <div class="col-md-6"><label class="form-label small">事業の形態</label>
+        <select class="form-select" name="entity_type"><option value="individual">個人事業主</option><option value="corporation" {% if settings.get('entity_type') == 'corporation' %}selected{% endif %}>法人</option></select></div>
+      <div class="col-md-3"><label class="form-label small">決算月（法人）</label>
+        <select class="form-select" name="fiscal_year_end_month">{% for m in range(1,13) %}<option value="{{ m }}" {% if settings.get('fiscal_year_end_month') == m|string %}selected{% endif %}>{{ m }}月</option>{% endfor %}</select></div>
+      <div class="col-md-3"><label class="form-label small">保存年数</label>
+        <select class="form-select" name="retention_years">{% for y in (7, 10) %}<option value="{{ y }}" {% if settings.get('retention_years') == y|string %}selected{% endif %}>{{ y }}年</option>{% endfor %}</select></div>
+      <div class="col-12 small text-muted">原則は7年です。欠損金の繰越控除を受ける法人などは10年を選んでください。</div>
+      <div class="col-12 form-check ms-2 mt-2"><input class="form-check-input" type="checkbox" name="sales_under_50m" id="s50" value="1">
+        <label class="form-check-label small" for="s50">基準期間（2年前）の売上高が5,000万円以下</label>
+        <div class="small text-muted">参考表示用です（検索機能の一部要件が緩和される制度があります）。このソフトは売上高に関係なく検索要件を満たす機能を備えています。</div></div>
+    </div>
+
+    {% elif step == 3 %}
+    <h1 class="h5 fw-bold">3. 書類の種類と取引先</h1>
+    <p class="dbx-sub">入力欄の選択肢になります。1行に1つ。あとで変更できます。</p>
+    <label class="form-label small">書類の種類</label>
+    <textarea class="form-control" name="doc_types" rows="6">{{ settings.get('doc_types') }}</textarea>
+    <label class="form-label small mt-3">よく使う取引先（任意）</label>
+    <textarea class="form-control" name="partners" rows="4" placeholder="株式会社〇〇&#10;△△ストア"></textarea>
+    <div class="small text-muted mt-1">取引先は登録時に自動でも追加されます。CSV でまとめて取り込むこともできます。</div>
+
+    {% else %}
+    <h1 class="h5 fw-bold">4. 一緒に使う人（任意）</h1>
+    <p class="dbx-sub">あとで「管理 ＞ ユーザー」からも追加できます。1人で使う場合はそのまま「完了」を押してください。</p>
+    <div class="border rounded p-3 mb-3"><div class="fw-semibold small mb-2">経理担当（一般ユーザー：登録・検索・訂正ができる）</div>
+      <div class="row g-2"><div class="col-md-4"><input class="form-control form-control-sm" name="user_login" placeholder="ログインID"></div>
+      <div class="col-md-4"><input class="form-control form-control-sm" name="user_name" placeholder="表示名"></div>
+      <div class="col-md-4"><input type="password" class="form-control form-control-sm" name="user_password" placeholder="パスワード" autocomplete="new-password"></div></div></div>
+    <div class="border rounded p-3"><div class="fw-semibold small mb-2">顧問税理士など（閲覧者：検索・閲覧・ダウンロード・履歴の閲覧のみ）</div>
+      <div class="row g-2"><div class="col-md-4"><input class="form-control form-control-sm" name="viewer_login" placeholder="ログインID"></div>
+      <div class="col-md-4"><input class="form-control form-control-sm" name="viewer_name" placeholder="表示名"></div>
+      <div class="col-md-4"><input type="password" class="form-control form-control-sm" name="viewer_password" placeholder="パスワード" autocomplete="new-password"></div></div></div>
+    {% endif %}
+
+    <div class="d-flex justify-content-between mt-4">
+      {% if step > 1 %}<a class="btn btn-light border" href="{{ url('/setup', step=step-1) }}">戻る</a>{% else %}<span></span>{% endif %}
+      <button class="btn btn-primary px-4">{% if step < 4 %}次へ{% else %}完了{% endif %}</button>
+    </div>
+  </form>
+  <p class="small text-muted text-center mt-3">JIIMA認証は取得していません。税務上の最終判断は顧問税理士・税務署に確認してください。</p>
+</div></div>
+{% endblock %}

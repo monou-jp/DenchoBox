@@ -1,0 +1,14 @@
+# Windows でもソース・文書・設定を LF でチェックアウトする。
+* text=auto eol=lf
+
+# 同梱ライブラリは配布元と同じバイト列を保持する。
+/denchobox/static/vendor/** -text !eol
+
+# PDF や画像は内容がテキストに見える場合も改行変換しない。
+*.pdf binary !eol
+*.png binary !eol
+*.jpg binary !eol
+*.jpeg binary !eol
+*.gif binary !eol
+*.webp binary !eol
+*.ico binary !eol

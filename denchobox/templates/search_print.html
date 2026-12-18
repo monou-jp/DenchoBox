@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><title>電子取引データ一覧</title>
+<link rel="stylesheet" href="{{ url('/static/app.css') }}">
+<style>body{background:#fff;font-family:system-ui,"Hiragino Sans","Noto Sans JP",Meiryo,sans-serif}</style></head>
+<body>
+<div class="print-sheet">
+  <div class="no-print" style="text-align:right;margin-bottom:1rem"><button onclick="print()">印刷する</button></div>
+  <h1>電子取引データ一覧</h1>
+  <p style="font-size:.85rem">事業者: {{ settings.get('business_name') }}　出力日時: {{ now|dt }}　出力者: {{ user.name }}<br>
+  検索条件:
+  {% if params.date_from or params.date_to %}取引年月日 {{ params.date_from }}〜{{ params.date_to }}　{% endif %}
+  {% if params.amount_from or params.amount_to %}取引金額 {{ params.amount_from }}〜{{ params.amount_to }}円　{% endif %}
+  {% if params.partner %}取引先「{{ params.partner }}」　{% endif %}
+  {% if params.doc_type %}書類 {{ params.doc_type }}　{% endif %}
+  {% if params.status %}状態 {{ Record.STATUS.get(params.status) }}　{% endif %}
+  {% if not (params.date_from or params.date_to or params.amount_from or params.amount_to or params.partner or params.doc_type) %}（指定なし）{% endif %}
+  　件数 {{ results|length }} 件　合計 {{ totals|yen }} 円</p>
+  <table>
+    <thead><tr><th>整理番号</th><th>取引年月日</th><th>取引先</th><th>書類の種類</th><th>受領/発行</th><th>取引金額（円）</th><th>登録番号</th><th>原本ファイル</th><th>状態</th></tr></thead>
+    <tbody>
+    {% for r in results %}{% set f = r.current_file() %}
+      <tr><td>{{ r.record_no }}</td><td>{{ r.txn_date or '' }}</td><td>{{ r.partner_name }}</td><td>{{ r.doc_type }}</td><td>{{ r.direction_label }}</td>
+      <td style="text-align:right">{{ r.amount|yen }}</td><td>{{ r.invoice_no }}</td><td>{{ f.original_name if f else '' }}{% if f and f.version > 1 %}（版{{ f.version }}）{% endif %}</td>
+      <td>{{ r.status_label }}{% if r.has_changes %}・変更履歴あり{% endif %}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+</body></html>

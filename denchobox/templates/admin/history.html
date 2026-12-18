@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pager with context %}
+{% block title %}訂正削除履歴{% endblock %}
+{% block content %}
+{% include "admin/_nav.html" %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+  <div class="small text-muted">確定後の訂正・差し替え・取り消し・廃棄の一覧（新しい順）。{{ total }} 件</div>
+  <div class="ms-auto small"><a href="{{ url('/admin/history') }}">変更のみ</a> ／ <a href="{{ url('/admin/history', all=1) }}">登録・確定を含むすべて</a></div>
+</div>
+<div class="dbx-card audit-zone"><div class="table-responsive">
+<table class="table table-dbx table-sm small mb-0">
+  <thead><tr><th>#</th><th>日時</th><th>整理番号</th><th>操作</th><th>変更項目</th><th>理由</th><th>実行者</th></tr></thead>
+  <tbody>
+  {% for h in rows %}
+  <tr><td>{{ h.seq }}</td><td class="text-nowrap">{{ h.at|dt('%Y-%m-%d %H:%M:%S') }}</td>
+    <td><a class="recno" href="{{ url('/records/%d/history' % h.record_id) }}">{{ h.record_no }}</a></td>
+    <td>{{ h.action_label }}</td>
+    <td>{% for k in h.changed_list() if k != 'file_sha256' %}{{ Record.FIELD_LABELS.get(k, '原本の版' if k == 'file_version' else k) }}{% if not loop.last %}、{% endif %}{% endfor %}</td>
+    <td>{{ h.reason }}</td><td>{{ h.actor_name }}</td></tr>
+  {% else %}<tr><td colspan="7" class="text-center text-muted py-4">履歴はありません</td></tr>{% endfor %}
+  </tbody>
+</table></div></div>
+<div class="mt-2">{{ pager(page, pages, {'all': request_all} if request_all else {}) }}</div>
+{% endblock %}

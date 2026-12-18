@@ -1,0 +1,12 @@
+# Apache 2.4 + CGI 用の補助設定。アプリ本体・data・.git は公開領域外に置く。
+Options +ExecCGI -Indexes -MultiViews
+AddHandler cgi-script .cgi
+DirectoryIndex index.cgi
+RewriteEngine On
+RewriteCond %{HTTPS} !=on
+RewriteRule ^ - [F,L]
+RewriteRule (^|/)\. - [F,L]
+RewriteRule ^index\.cgi(/.*)?$ - [L]
+RewriteCond %{REQUEST_FILENAME} -f
+RewriteRule ^ - [F,L]
+RewriteRule ^(.*)$ index.cgi/$1 [QSA,L]

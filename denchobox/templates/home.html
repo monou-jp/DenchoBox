@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status_badges, csrf_field with context %}
+{% block title %}入れる{% endblock %}
+{% block content %}
+<div class="row g-3 mt-1">
+  <div class="col-lg-8">
+    <div class="dbx-card" x-data="uploader()">
+      <div class="dbx-card-h"><i class="bi bi-box-arrow-in-down"></i> 電子取引データを入れる</div>
+      <div class="dbx-card-b">
+        <form method="post" action="{{ url('/upload') }}" enctype="multipart/form-data" x-ref="form" @submit="busy = true">
+          {{ csrf_field() }}
+          <label class="dropzone d-block" :class="{ drag: drag }"
+                 @dragover.prevent="drag = true" @dragleave.prevent="drag = false" @drop.prevent="drop($event)">
+            <i class="bi bi-cloud-arrow-up"></i>
+            <div class="fw-semibold mt-2">ここにファイルをドラッグ＆ドロップ</div>
+            <div class="dbx-sub">またはクリックして選択（複数可・スマホからも可）／ PDF・画像・CSV など</div>
+            <input type="file" name="files" multiple class="d-none" x-ref="input" @change="pick()">
+          </label>
+          <template x-if="names.length">
+            <ul class="list-unstyled small mt-3 mb-0">
+              <template x-for="n in names"><li><i class="bi bi-file-earmark"></i> <span x-text="n"></span></li></template>
+            </ul>
+          </template>
+          <div class="notice-scan mt-3">
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" name="electronic" value="1" id="electronic" x-model="ok" required>
+              <label class="form-check-label" for="electronic">
+                <strong>メール添付・ダウンロード等、電子で受け取った（または発行した）データです</strong></label>
+            </div>
+            <div class="mt-1 text-body-secondary">紙で受け取った書類をスキャン・撮影したものは「スキャナ保存」という別制度の対象で、このツールでは扱いません。
+              <a href="{{ url('/help') }}#scan">詳しく</a></div>
+          </div>
+          <div class="d-flex flex-wrap align-items-center gap-2 gap-md-3 mt-3">
+            <button class="btn btn-primary px-4" :disabled="!names.length || !ok || busy">
+              <span x-show="!busy"><i class="bi bi-upload"></i> 保存する</span>
+              <span x-show="busy" x-cloak><span class="spinner-border spinner-border-sm"></span> 保存中…</span></button>
+            <span class="dbx-sub">原本はそのまま保存され、ハッシュ値と登録日時が自動で記録されます。</span>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="dbx-card mt-3">
+      <div class="dbx-card-h d-flex justify-content-between"><span>最近のデータ</span><a class="small" href="{{ url('/search', sort='new') }}">すべて見る</a></div>
+      <div class="table-responsive">
+      <table class="table table-dbx table-hover mb-0">
+        <thead><tr><th>取引日</th><th>取引先</th><th>種類</th><th class="amount">金額</th><th></th></tr></thead>
+        <tbody>
+        {% for r in recent %}
+          <tr onclick="location.href='{{ url('/records/%d' % r.id) }}'" style="cursor:pointer">
+            <td>{{ r.txn_date or '—' }}</td><td>{{ r.partner_name or (r.current_file().original_name if r.current_file() else '') }}</td>
+            <td>{{ r.doc_type }}</td><td class="amount">{{ r.amount|yen }}</td><td>{{ status_badges(r) }}</td></tr>
+        {% else %}
+          <tr><td colspan="5" class="text-center text-muted py-4">まだデータがありません</td></tr>
+        {% endfor %}
+        </tbody>
+      </table></div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="dbx-card">
+      <div class="row g-0">
+        <div class="col-6 stat border-end border-bottom"><div class="n">{{ stats.active }}</div><div class="l">保存中のデータ</div></div>
+        <div class="col-6 stat border-bottom"><div class="n">{{ stats.drafts }}</div><div class="l">未確定（入力待ち）</div></div>
+        <div class="col-6 stat border-end"><div class="n">{{ stats.this_month if stats.this_month is not none else '-' }}</div><div class="l">今月の登録</div></div>
+        <div class="col-6 stat"><div class="n">{{ stats.changed }}</div><div class="l">変更履歴あり</div></div>
+      </div>
+    </div>
+    {% if stats.drafts %}
+    <a href="{{ url('/inbox') }}" class="btn btn-outline-primary w-100 mt-3"><i class="bi bi-pencil-square"></i> 未確定の {{ stats.drafts }} 件を確定する</a>
+    {% endif %}
+    <div class="dbx-card mt-3"><div class="dbx-card-b small">
+      <div class="fw-semibold mb-1"><i class="bi bi-calendar-check"></i> 月次確認</div>
+      {% if last_check %}最終確認: {{ last_check.ym }}（{{ last_check.checked_by.name }}・{{ last_check.checked_at|dt('%m/%d') }}）
+      {% else %}まだ確認済みの月はありません。{% endif %}
+      <div class="dbx-sub mt-1">顧問税理士など閲覧者アカウントの方が、月ごとに確認済みの印を付けられます。</div>
+    </div></div>
+    <div class="dbx-card mt-3"><div class="dbx-card-b small">
+      <div class="fw-semibold mb-1"><i class="bi bi-lightbulb"></i> ヒント</div>
+      ファイル名を <code>20260905_取引先名_請求書_33000.pdf</code> のようにしておくと、取引日・取引先・金額が自動で入ります。PDF の本文からも読み取ります。
+    </div></div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+function uploader() {
+  return { drag: false, names: [], ok: false, busy: false,
+    pick() { this.names = Array.from(this.$refs.input.files).map(f => f.name + '（' + Math.ceil(f.size/1024) + 'KB）'); },
+    drop(e) { this.drag = false; this.$refs.input.files = e.dataTransfer.files; this.pick(); } };
+}
+</script>
+{% endblock %}

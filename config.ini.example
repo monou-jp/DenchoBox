@@ -1,0 +1,32 @@
+; data/config.ini にコピーして使います（環境変数 DENCHOBOX_* でも同じ設定ができます）
+; 画面から変える設定（事業者名・保存期間など）はここではなく「管理 > 設定」で行います。
+
+; 本番では環境変数 DENCHOBOX_PRODUCTION=1 と DENCHOBOX_KEY_FILE を設定します。
+; 監査ジョブには DENCHOBOX_AUDIT_DIR を渡します。鍵本体をここに書かないでください。
+; 詳細は docs/production.md を参照してください。
+[app]
+; 公開デモとして動かす場合は 1（デモバナー表示・2要素認証設定/廃棄/バックアップDLを無効化）
+demo = 0
+; 改変版では実際に稼働する版の対応ソースを入手できる HTTPS URL に変更
+source_url = https://github.com/monou-jp/DenchoBox
+; サブディレクトリに設置する場合（例 /denchobox）
+base_path =
+; HTTPS 運用時は 1（Cookie に Secure 属性を付ける）
+cookie_secure = 1
+; 1ファイルの上限（MB）
+max_upload_mb = 20
+
+[database]
+; 空なら data/denchobox.sqlite3（SQLite）。PostgreSQL の例: postgresql://user:pass@localhost:5432/denchobox
+url =
+
+[storage]
+; 原本ファイルの保存先（既定 data/files）。公開ディレクトリの外を推奨
+files_dir =
+
+[custom]
+; テンプレートの差し替え先（同じ名前のファイルを置くと本体より優先）
+templates_dir =
+; プラグインのフォルダと、有効にするプラグイン名（カンマ区切り）
+plugins_dir =
+plugins =

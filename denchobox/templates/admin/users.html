@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_field with context %}
+{% block title %}ユーザー{% endblock %}
+{% block content %}
+{% include "admin/_nav.html" %}
+<div class="dbx-card">
+  <div class="table-responsive">
+  <table class="table table-dbx mb-0 align-middle">
+    <thead><tr><th>ログインID</th><th>表示名</th><th>権限</th><th>2要素</th><th>最終ログイン</th><th>状態</th><th></th></tr></thead>
+    <tbody>
+    {% for u in users %}
+    <tr x-data="{ open: false }">
+      <td>{{ u.login }}</td><td>{{ u.name }}</td><td>{{ u.role_label }}</td>
+      <td>{% if u.totp_enabled %}<i class="bi bi-shield-check text-success"></i>{% else %}<span class="text-muted">—</span>{% endif %}</td>
+      <td class="small">{{ u.last_login_at|dt }}</td>
+      <td>{% if u.active %}有効{% else %}<span class="text-muted">停止</span>{% endif %}{% if u.locked_until and u.locked_until > now %} <span class="badge text-bg-warning">ロック中</span>{% endif %}</td>
+      <td class="text-end"><button class="btn btn-sm btn-link" data-bs-toggle="collapse" data-bs-target="#u{{ u.id }}">編集</button></td>
+    </tr>
+    <tr class="collapse" id="u{{ u.id }}"><td colspan="7" class="bg-light">
+      <form method="post" class="row g-2">{{ csrf_field() }}<input type="hidden" name="id" value="{{ u.id }}">
+        <div class="col-md-3"><input class="form-control form-control-sm" name="name" value="{{ u.name }}" placeholder="表示名"></div>
+        <div class="col-md-3"><input class="form-control form-control-sm" name="email" value="{{ u.email }}" placeholder="メール（任意）"></div>
+        <div class="col-md-2"><select class="form-select form-select-sm" name="role">{% for k, v in User.ROLES.items() %}<option value="{{ k }}" {% if u.role == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
+        <div class="col-md-2"><select class="form-select form-select-sm" name="active"><option value="1">有効</option><option value="0" {% if not u.active %}selected{% endif %}>停止</option></select></div>
+        <div class="col-md-2"><input type="password" class="form-control form-control-sm" name="password" placeholder="新パスワード（変更時）" autocomplete="new-password"></div>
+        <div class="col-12 d-flex gap-2">{% if production %}<label class="small">操作確認用のご自身のパスワード<input type="password" class="form-control form-control-sm" name="_reauth" autocomplete="current-password" required></label>{% endif %}<button class="btn btn-sm btn-primary">保存</button>
+          {% if u.totp_enabled %}<button class="btn btn-sm btn-outline-warning" name="action" value="reset_2fa">2要素認証を解除</button>{% endif %}</div>
+      </form>
+    </td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+<form method="post" class="dbx-card dbx-card-b mt-3">{{ csrf_field() }}
+  <div class="fw-semibold small mb-2">ユーザーを追加</div>
+  <div class="row g-2">
+    <div class="col-md-2"><input class="form-control form-control-sm" name="login" placeholder="ログインID" required></div>
+    <div class="col-md-3"><input class="form-control form-control-sm" name="name" placeholder="表示名"></div>
+    <div class="col-md-2"><select class="form-select form-select-sm" name="role">{% for k, v in User.ROLES.items() %}<option value="{{ k }}" {% if k == 'user' %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
+    <div class="col-md-3"><input type="password" class="form-control form-control-sm" name="password" placeholder="パスワード（10文字以上）" autocomplete="new-password" required></div>
+    <div class="col-12">{% if production %}<label class="small">操作確認用のご自身のパスワード<input type="password" class="form-control form-control-sm" name="_reauth" autocomplete="current-password" required></label>{% endif %}</div><div class="col-md-2 d-grid"><button class="btn btn-sm btn-primary">追加</button></div>
+  </div>
+  <div class="small text-muted mt-2">一般ユーザー：登録・検索・訂正。閲覧者（税理士等）：検索・閲覧・ダウンロード・訂正削除履歴の閲覧・月次確認のみ。管理者：すべて。ユーザーは削除せず「停止」にします（操作ログの実行者を残すため）。</div>
+</form>
+{% endblock %}

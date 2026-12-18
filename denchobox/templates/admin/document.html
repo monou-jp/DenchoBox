@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+{% include "admin/_nav.html" %}
+<div class="row g-3">
+  <div class="col-lg-4 no-print">
+    <form class="dbx-card dbx-card-b" method="get">
+      <div class="fw-semibold mb-2">差し込む内容</div>
+      <label class="form-label small">事業者名</label><input class="form-control form-control-sm mb-2" name="business_name" value="{{ ctx.business_name }}">
+      <label class="form-label small">代表者名</label><input class="form-control form-control-sm mb-2" name="representative" value="{{ ctx.representative }}">
+      <label class="form-label small">管理責任者</label><input class="form-control form-control-sm mb-2" name="manager" value="{{ ctx.manager }}">
+      <label class="form-label small">施行日</label><input type="date" class="form-control form-control-sm mb-3" name="start_date" value="{{ ctx.start_date }}">
+      <button class="btn btn-sm btn-primary">反映</button>
+      <button class="btn btn-sm btn-light border" type="button" onclick="print()"><i class="bi bi-printer"></i> 印刷</button>
+      <a class="btn btn-sm btn-light border" href="?download=1&business_name={{ ctx.business_name|urlencode }}&representative={{ ctx.representative|urlencode }}&manager={{ ctx.manager|urlencode }}&start_date={{ ctx.start_date }}"><i class="bi bi-download"></i> テキスト</a>
+      <div class="small text-muted mt-3">
+      {% if kind == 'regulation' %}国税庁が公表している規程のひな形の考え方に沿って、このソフトでの運用に合わせて作ったひな形です。自社の実態に合わせて修正し、備え付けてください。
+        システムで訂正削除の履歴を残しているため規程は必須ではありませんが、手入力の運用やシステム外の保存（メールボックス等）もある場合の備えとして推奨します。
+      {% else %}税務調査や社内監査で「どのシステムで、どう保存しているか」を説明するための概要書のひな形です。{% endif %}</div>
+    </form>
+  </div>
+  <div class="col-lg-8"><div class="dbx-card dbx-card-b" style="white-space:pre-wrap;font-family:'Noto Serif CJK JP','Hiragino Mincho ProN','Yu Mincho',serif;line-height:1.9">{{ text }}</div></div>
+</div>
+{% endblock %}

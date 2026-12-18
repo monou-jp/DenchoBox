@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><title>{{ rec.record_no }}</title>
+<link rel="stylesheet" href="{{ url('/static/app.css') }}">
+<style>body{background:#fff;font-family:system-ui,"Hiragino Sans","Noto Sans JP",Meiryo,sans-serif}
+.orig{margin-top:1rem;border:1px solid #999;text-align:center;page-break-before:always}.orig img{max-width:100%}
+.orig iframe{width:100%;height:1100px;border:0}</style></head>
+<body>{% set f = rec.current_file() %}
+<div class="print-sheet">
+  <div class="no-print" style="text-align:right;margin-bottom:1rem"><button onclick="print()">印刷する</button>
+    {% if f and f.mime == 'application/pdf' %}<br><small>PDF 原本は <a href="{{ url('/records/%d/file/%d' % (rec.id, f.version), inline=1) }}" target="_blank">別タブで開いて</a> 印刷すると、原寸で出力できます。</small>{% endif %}</div>
+  <h1>電子取引データ　{{ rec.record_no }}</h1>
+  <table>
+    <tr><th style="width:22%">取引年月日</th><td>{{ rec.txn_date or '' }}</td><th style="width:18%">取引金額</th><td>{{ rec.amount|yen }} 円</td></tr>
+    <tr><th>取引先</th><td>{{ rec.partner_name }}</td><th>書類の種類</th><td>{{ rec.doc_type }}（{{ rec.direction_label }}）</td></tr>
+    <tr><th>登録番号</th><td>{{ rec.invoice_no }}</td><th>書類番号</th><td>{{ rec.doc_number }}</td></tr>
+    <tr><th>状態</th><td>{{ rec.status_label }}{% if rec.has_changes %}（変更履歴あり）{% endif %}</td><th>保存期限</th><td>{{ rec.retention_until or '' }}</td></tr>
+    <tr><th>登録日時・登録者</th><td colspan="3">{{ rec.created_at|dt }}　{{ rec.created_by.name if rec.created_by else '' }}</td></tr>
+    {% if rec.memo %}<tr><th>メモ</th><td colspan="3">{{ rec.memo }}</td></tr>{% endif %}
+  </table>
+  <h2 style="font-size:1rem;margin-top:1rem">原本ファイル</h2>
+  <table><tr><th>版</th><th>ファイル名</th><th>登録日時</th><th>登録者</th>{% if user.can_audit %}<th>SHA-256</th>{% endif %}</tr>
+  {% for v in rec.files() %}<tr><td>{{ v.version }}</td><td>{{ v.original_name }}{% if v.purged %}（廃棄済み）{% endif %}</td><td>{{ v.uploaded_at|dt }}</td><td>{{ v.uploaded_by.name if v.uploaded_by else '' }}</td>{% if user.can_audit %}<td class="hash">{{ v.sha256 }}</td>{% endif %}</tr>{% endfor %}</table>
+  {% if hist %}
+  <h2 style="font-size:1rem;margin-top:1rem">訂正削除履歴</h2>
+  {% include "_history_table.html" %}
+  {% endif %}
+  <p style="font-size:.8rem;margin-top:.6rem">出力日時 {{ now|dt }}　出力者 {{ user.name }}　{{ settings.get('business_name') }}</p>
+  {% if f and not f.purged %}
+  <div class="orig">
+    {% if f.mime.startswith('image/') and f.mime != 'image/svg+xml' %}<img src="{{ url('/records/%d/file/%d' % (rec.id, f.version), inline=1) }}" alt="原本">
+    {% elif f.mime == 'application/pdf' %}<div class="pdfview" data-src="{{ url('/records/%d/file/%d' % (rec.id, f.version), inline=1) }}"></div>
+    {% else %}<p>原本（{{ f.original_name }}）は画面またはダウンロードで確認してください。</p>{% endif %}
+  </div>
+  {% endif %}
+</div>
+<script type="module" src="{{ url('/static/pdfview.mjs') }}"></script>
+</body></html>

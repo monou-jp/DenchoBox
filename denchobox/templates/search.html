@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status_badges, pager with context %}
+{% block title %}探す{% endblock %}
+{% block content %}
+<h1 class="dbx-page-title">探す</h1>
+<form class="dbx-card dbx-card-b" method="get" action="{{ url('/search') }}">
+  <div class="row g-2 align-items-end">
+    <div class="col-md-4">
+      <label class="form-label small fw-semibold">取引年月日（範囲）</label>
+      <div class="input-group input-group-sm">
+        <input type="date" class="form-control" name="date_from" value="{{ params.date_from }}" aria-label="開始日">
+        <span class="input-group-text">〜</span>
+        <input type="date" class="form-control" name="date_to" value="{{ params.date_to }}" aria-label="終了日">
+      </div>
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small fw-semibold">取引金額（範囲・円）</label>
+      <div class="input-group input-group-sm">
+        <input inputmode="numeric" class="form-control text-end" name="amount_from" value="{{ params.amount_from }}" placeholder="下限" aria-label="金額の下限">
+        <span class="input-group-text">〜</span>
+        <input inputmode="numeric" class="form-control text-end" name="amount_to" value="{{ params.amount_to }}" placeholder="上限" aria-label="金額の上限">
+      </div>
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small fw-semibold">取引先</label>
+      <input class="form-control form-control-sm" name="partner" list="plist" value="{{ params.partner }}" placeholder="一部でも可">
+      <datalist id="plist">{% for p in partners %}<option value="{{ p }}">{% endfor %}</datalist>
+    </div>
+    <div class="col-md-2 d-grid"><button class="btn btn-primary btn-sm"><i class="bi bi-search"></i> 検索</button></div>
+  </div>
+  <details class="mt-2" {% if params.doc_type or params.direction or params.q or params.status or params.sort %}open{% endif %}>
+    <summary class="small text-muted">さらに条件を足す</summary>
+    <div class="row g-2 mt-1">
+      <div class="col-6 col-md-2"><select class="form-select form-select-sm" name="doc_type" aria-label="書類の種類"><option value="">書類の種類</option>
+        {% for d in doc_types %}<option {% if d == params.doc_type %}selected{% endif %}>{{ d }}</option>{% endfor %}</select></div>
+      <div class="col-6 col-md-2"><select class="form-select form-select-sm" name="direction" aria-label="受領/発行"><option value="">受領・発行</option>
+        <option value="received" {% if params.direction == 'received' %}selected{% endif %}>受領</option>
+        <option value="issued" {% if params.direction == 'issued' %}selected{% endif %}>発行</option></select></div>
+      <div class="col-md-3"><input class="form-control form-control-sm" name="q" value="{{ params.q }}" placeholder="キーワード（メモ・書類番号・整理番号）"></div>
+      <div class="col-6 col-md-2"><select class="form-select form-select-sm" name="status" aria-label="状態">
+        <option value="">保存中のみ</option>
+        {% if user.can_edit %}<option value="draft" {% if params.status == 'draft' %}selected{% endif %}>未確定</option>{% endif %}
+        <option value="cancelled" {% if params.status == 'cancelled' %}selected{% endif %}>取り消し済み</option>
+        <option value="purged" {% if params.status == 'purged' %}selected{% endif %}>廃棄済み</option>
+        <option value="all" {% if params.status == 'all' %}selected{% endif %}>すべて</option></select></div>
+      <div class="col-6 col-md-2"><select class="form-select form-select-sm" name="sort" aria-label="並び順">
+        <option value="">取引日の新しい順</option>
+        <option value="date_asc" {% if params.sort == 'date_asc' %}selected{% endif %}>取引日の古い順</option>
+        <option value="amount_desc" {% if params.sort == 'amount_desc' %}selected{% endif %}>金額の大きい順</option>
+        <option value="new" {% if params.sort == 'new' %}selected{% endif %}>登録の新しい順</option></select></div>
+      <div class="col-md-1"><a class="btn btn-sm btn-link" href="{{ url('/search') }}">クリア</a></div>
+    </div>
+  </details>
+</form>
+
+{% if error %}<div class="alert alert-danger mt-3">{{ error }}</div>{% endif %}
+
+<div class="d-flex flex-wrap align-items-center gap-2 mt-3 mb-2">
+  <div><strong>{{ total }}</strong> 件 <span class="text-muted small">合計 {{ totals|yen }} 円</span></div>
+  <div class="ms-auto d-flex gap-2 no-print">
+    <a class="btn btn-sm btn-light border" target="_blank" href="{{ url('/search/print', **params) }}"><i class="bi bi-printer"></i> 一覧を印刷</a>
+    <a class="btn btn-sm btn-light border" href="{{ url('/search/export.csv', **params) }}"><i class="bi bi-filetype-csv"></i> CSV</a>
+    <a class="btn btn-sm btn-light border" href="{{ url('/search/export.zip', **params) }}" title="原本＋取引情報一覧{% if user.can_audit %}＋訂正削除履歴{% endif %}をZIPで"><i class="bi bi-file-zip"></i> 原本ごと一括ダウンロード</a>
+  </div>
+</div>
+
+<div class="dbx-card">
+  <div class="table-responsive">
+  <table class="table table-dbx table-hover mb-0">
+    <thead><tr><th>取引年月日</th><th>取引先</th><th>書類</th><th class="amount">取引金額</th><th class="d-none d-md-table-cell">整理番号</th><th></th></tr></thead>
+    <tbody>
+    {% for r in results %}
+      <tr class="{% if r.status == 'cancelled' %}is-cancelled{% endif %}" onclick="location.href='{{ url('/records/%d' % r.id) }}'" style="cursor:pointer">
+        <td class="text-nowrap">{{ r.txn_date or '—' }}</td>
+        <td>{{ r.partner_name or '（未入力）' }}</td>
+        <td class="small">{{ r.doc_type }}<span class="text-muted">・{{ r.direction_label }}</span></td>
+        <td class="amount">{{ r.amount|yen }}</td>
+        <td class="recno d-none d-md-table-cell">{{ r.record_no }}</td>
+        <td class="text-nowrap">{{ status_badges(r) }}</td>
+      </tr>
+    {% else %}
+      <tr><td colspan="6" class="text-center text-muted py-5">該当するデータはありません</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+<div class="mt-2">{{ pager(page, pages, params) }}</div>
+{% endblock %}

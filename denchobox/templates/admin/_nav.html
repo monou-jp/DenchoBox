@@ -1,0 +1,12 @@
+{% set items = [('/admin', '概要', 'speedometer2'), ('/admin/users', 'ユーザー', 'people'), ('/admin/settings', '設定', 'sliders'),
+  ('/admin/history', '訂正削除履歴', 'clock-history'), ('/admin/logs', '操作ログ', 'journal-text'), ('/admin/integrity', '整合性チェック', 'shield-check'),
+  ('/admin/export', '一括出力', 'file-zip'), ('/admin/import', '移行・取り込み', 'box-arrow-in-down'), ('/admin/retention', '保存期間・廃棄', 'hourglass-split'),
+  ('/admin/documents/regulation', '事務処理規程', 'file-text'), ('/admin/documents/overview', 'システム概要書', 'diagram-3'), ('/admin/backup', 'バックアップ', 'hdd')] %}
+<div class="d-flex align-items-center gap-2 mt-3 mb-1"><span class="badge text-bg-secondary">管理</span><span class="dbx-sub">日常の操作画面とは分けています。ここでの操作もすべて記録されます。</span></div>
+<ul class="nav nav-pills small flex-wrap gap-1 mb-3 no-print">
+{% for href, label, icon in items %}
+  {% if user.is_admin or href == '/admin/history' %}
+  <li class="nav-item"><a class="nav-link py-1 {% if path == href %}active{% endif %}" href="{{ url(href) }}"><i class="bi bi-{{ icon }}"></i> {{ label }}</a></li>
+  {% endif %}
+{% endfor %}
+</ul>

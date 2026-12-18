@@ -1,0 +1,23 @@
+<table class="table table-sm table-bordered small">
+  <thead class="table-light"><tr><th>日時</th><th>操作</th><th>項目</th><th>変更前</th><th>変更後</th><th>理由</th><th>実行者</th></tr></thead>
+  <tbody>
+  {% for h in hist %}
+    {% set ch = h.changed_list() %}{% set b = h.before_dict() %}{% set a = h.after_dict() %}
+    {% set rows = ch|reject('in', ['file_sha256'])|list %}
+    {% if rows %}
+      {% for k in rows %}
+      <tr>
+        {% if loop.first %}<td rowspan="{{ rows|length }}" class="text-nowrap">{{ h.at|dt('%Y-%m-%d %H:%M:%S') }}</td>
+        <td rowspan="{{ rows|length }}">{{ h.action_label }}</td>{% endif %}
+        <td>{{ Record.FIELD_LABELS.get(k, '原本の版' if k == 'file_version' else k) }}</td>
+        <td>{{ b.get(k)|hval(k) }}</td>
+        <td>{{ a.get(k)|hval(k) }}</td>
+        {% if loop.first %}<td rowspan="{{ rows|length }}">{{ h.reason }}</td><td rowspan="{{ rows|length }}">{{ h.actor_name }}</td>{% endif %}
+      </tr>
+      {% endfor %}
+    {% else %}
+      <tr><td class="text-nowrap">{{ h.at|dt('%Y-%m-%d %H:%M:%S') }}</td><td>{{ h.action_label }}</td><td colspan="3" class="text-muted">（項目の変更なし）</td><td>{{ h.reason }}</td><td>{{ h.actor_name }}</td></tr>
+    {% endif %}
+  {% endfor %}
+  </tbody>
+</table>

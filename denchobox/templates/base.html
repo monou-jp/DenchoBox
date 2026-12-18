@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>{% block title %}{% endblock %}{% if self.title() %} | {% endif %}{{ settings.get('business_name') or 'DenchoBox' }}</title>
+<link rel="stylesheet" href="{{ url('/static/vendor/bootstrap.min.css') }}">
+<link rel="stylesheet" href="{{ url('/static/vendor/bootstrap-icons.min.css') }}">
+<link rel="stylesheet" href="{{ url('/static/app.css') }}">
+{% block head %}{% endblock %}
+</head>
+<body hx-headers='{"X-CSRF-Token": "{{ csrf }}"}'>
+{% if demo %}
+<div class="demo-bar no-print">デモサイトです。データはリセットされることがあります。実在の書類はアップロードしないでください。
+  <a href="https://monou.jp/contact" target="_blank" rel="noopener">導入のご相談（門王）</a></div>
+{% endif %}
+{% if user and not hide_nav %}
+<nav class="dbx-nav no-print">
+  <div class="container-lg d-flex flex-wrap align-items-center gap-2 py-2">
+    <a class="dbx-brand me-3" href="{{ url('/') }}"><span class="mark"><i class="bi bi-archive"></i></span>
+      <span>{{ settings.get('business_name') or 'DenchoBox' }}<br><small>電子取引データ保存</small></span></a>
+    <ul class="nav dbx-tabs flex-grow-1">
+      {% if user.can_edit %}
+      <li class="nav-item"><a class="nav-link {% if path == '/' %}active{% endif %}" href="{{ url('/') }}"><i class="bi bi-box-arrow-in-down"></i> 入れる</a></li>
+      <li class="nav-item"><a class="nav-link {% if path.startswith('/inbox') %}active{% endif %}" href="{{ url('/inbox') }}"><i class="bi bi-pencil-square"></i> 未確定{% if draft_count %} <span class="badge rounded-pill text-bg-primary">{{ draft_count }}</span>{% endif %}</a></li>
+      {% endif %}
+      <li class="nav-item"><a class="nav-link {% if path.startswith('/search') or path.startswith('/records') %}active{% endif %}" href="{{ url('/search') }}"><i class="bi bi-search"></i> 探す</a></li>
+      {% if user.can_edit %}
+      <li class="nav-item"><a class="nav-link {% if path.startswith('/partners') %}active{% endif %}" href="{{ url('/partners') }}"><i class="bi bi-building"></i> 取引先</a></li>
+      {% endif %}
+      <li class="nav-item"><a class="nav-link {% if path.startswith('/monthly') %}active{% endif %}" href="{{ url('/monthly') }}"><i class="bi bi-calendar-check"></i> 月次確認</a></li>
+      {% for label, href in extra_nav %}<li class="nav-item"><a class="nav-link" href="{{ href }}">{{ label }}</a></li>{% endfor %}
+    </ul>
+    <div class="dropdown ms-auto">
+      <button class="btn btn-sm btn-light border dropdown-toggle" data-bs-toggle="dropdown"><i class="bi bi-person-circle"></i> {{ user.name }}</button>
+      <ul class="dropdown-menu dropdown-menu-end">
+        <li><span class="dropdown-item-text small text-muted">{{ user.role_label }}</span></li>
+        <li><a class="dropdown-item" href="{{ url('/account') }}"><i class="bi bi-shield-lock"></i> アカウント・2要素認証</a></li>
+        <li><a class="dropdown-item" href="{{ url('/help') }}"><i class="bi bi-question-circle"></i> 使い方・制度の説明</a></li>
+        {% if user.can_audit %}<li><hr class="dropdown-divider"></li>
+        <li><a class="dropdown-item" href="{{ url('/admin/history') }}"><i class="bi bi-clock-history"></i> 訂正削除履歴</a></li>{% endif %}
+        {% if user.is_admin %}
+        <li><a class="dropdown-item" href="{{ url('/admin') }}"><i class="bi bi-gear"></i> 管理</a></li>{% endif %}
+        <li><hr class="dropdown-divider"></li>
+        <li><form method="post" action="{{ url('/logout') }}"><input type="hidden" name="_csrf" value="{{ csrf }}"><button class="dropdown-item"><i class="bi bi-box-arrow-right"></i> ログアウト</button></form></li>
+      </ul>
+    </div>
+  </div>
+</nav>
+{% endif %}
+<main class="container-lg pb-4">
+  {% for kind, msg in flashes %}
+  <div class="alert alert-{{ kind }} alert-dismissible fade show mt-3 no-print" role="alert">{{ msg }}
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+  {% endfor %}
+  {% block content %}{% endblock %}
+</main>
+<footer class="dbx-foot no-print">
+  <div class="container-lg">
+    <a href="{{ source_url }}" rel="noreferrer">ソースコード</a> · DenchoBox {{ version }} — 電子取引データの保存・検索を支援するオープンソースソフトです。
+    JIIMA認証は取得していません。税務上の最終判断は顧問税理士・税務署に確認してください。
+    導入・カスタマイズのご相談: <a href="https://monou.jp/contact" target="_blank" rel="noopener">門王</a>
+  </div>
+</footer>
+<script src="{{ url('/static/vendor/bootstrap.bundle.min.js') }}"></script>
+<script src="{{ url('/static/vendor/htmx.min.js') }}"></script>
+<script defer src="{{ url('/static/vendor/alpine.min.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

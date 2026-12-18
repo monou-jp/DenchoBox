@@ -1,0 +1,29 @@
+{% macro status_badges(r) -%}
+  {% if r.status == 'draft' %}<span class="badge badge-draft">未確定</span>{% endif %}
+  {% if r.status == 'cancelled' %}<span class="badge badge-cancel">取り消し済み</span>{% endif %}
+  {% if r.status == 'purged' %}<span class="badge text-bg-secondary">廃棄済み</span>{% endif %}
+  {% if r.has_changes %}<span class="badge badge-changed" title="確定後に訂正・差し替え・取り消しがあります"><i class="bi bi-pencil"></i> 変更履歴あり</span>{% endif %}
+{%- endmacro %}
+
+{% macro csrf_field() -%}<input type="hidden" name="_csrf" value="{{ csrf }}">{%- endmacro %}
+
+{% macro reason_select(reasons, name='reason', required=True) -%}
+<div x-data="{ other: false }">
+  <select class="form-select form-select-sm" name="{{ name }}" @change="other = ($event.target.value === '__other')" {% if required %}required{% endif %}>
+    <option value="">理由を選んでください</option>
+    {% for r in reasons %}<option>{{ r }}</option>{% endfor %}
+    <option value="__other">その他（入力）</option>
+  </select>
+  <input x-show="other" x-cloak class="form-control form-control-sm mt-1" name="{{ name }}_other" :required="other" :disabled="!other" placeholder="理由を一言">
+</div>
+{%- endmacro %}
+
+{% macro pager(page, pages, params) -%}
+{% if pages > 1 %}
+<nav class="no-print"><ul class="pagination pagination-sm">
+  {% for p in range(1, pages + 1) %}{% if p <= 3 or p > pages - 2 or (p - page)|abs <= 2 %}
+  <li class="page-item {% if p == page %}active{% endif %}"><a class="page-link" href="?{% for k, v in params.items() if v %}{{ k }}={{ v|urlencode }}&{% endfor %}page={{ p }}">{{ p }}</a></li>
+  {% elif p == 4 or p == pages - 2 %}<li class="page-item disabled"><span class="page-link">…</span></li>{% endif %}{% endfor %}
+</ul></nav>
+{% endif %}
+{%- endmacro %}

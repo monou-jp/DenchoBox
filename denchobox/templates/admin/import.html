@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_field with context %}
+{% block title %}移行・取り込み{% endblock %}
+{% block content %}
+{% include "admin/_nav.html" %}
+<div class="row g-3">
+<div class="col-lg-7">
+<form class="dbx-card dbx-card-b" method="post" enctype="multipart/form-data">{{ csrf_field() }}
+  <div class="fw-semibold mb-2">Excel 台帳＋フォルダ保存からの一括移行（ZIP）</div>
+  <ol class="small"><li>原本ファイルを1つのフォルダに集めます。</li>
+    <li>同じフォルダに <code>index.csv</code> を作ります（Excel で作って「CSV UTF-8」または Shift_JIS で保存）。</li>
+    <li>フォルダごと ZIP にして、ここから取り込みます。各行が「確定済み」のデータとして登録されます。</li></ol>
+  <input type="file" name="file" accept=".zip" class="form-control" required>
+  <div class="form-check mt-2"><input class="form-check-input" type="checkbox" name="electronic" value="1" id="el" required>
+    <label class="form-check-label small" for="el">すべて電子で授受したデータです（紙のスキャンは含みません）</label></div>
+  <button class="btn btn-primary mt-3">取り込む</button>
+</form>
+{% if result %}
+<div class="dbx-card dbx-card-b mt-3"><div class="fw-semibold">{{ result.ok }} 件を登録しました</div>
+  {% if result.errors %}<ul class="small text-danger mt-2">{% for e in result.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}</div>
+{% endif %}
+</div>
+<div class="col-lg-5">
+<div class="dbx-card dbx-card-b small">
+  <div class="fw-semibold mb-1">index.csv の見出し（1行目）</div>
+  <code>ファイル名,取引年月日,取引金額,取引先,書類の種類,受領/発行,登録番号,書類番号,メモ</code>
+  <div class="mt-2">例</div>
+  <pre class="bg-light p-2 mb-2">ファイル名,取引年月日,取引金額,取引先,書類の種類,受領/発行
+inv_0901.pdf,2026-09-01,33000,株式会社サンプル商事,請求書,受領
+amazon_0915.pdf,2026/09/15,4980,オンラインストアA,領収書,受領</pre>
+  <div class="text-muted">取引年月日・取引金額・取引先は必須です。日付は 2026-09-01 / 2026/09/01 / 20260901 のいずれでも可。</div>
+  <hr>
+  <div class="fw-semibold mb-1">フォルダの監視・定期取り込み</div>
+  <div class="text-muted">サーバ上のフォルダにあるファイルを未確定データとして取り込むコマンドもあります：<br><code>python manage.py import-dir 受信フォルダ --login keiri --electronic --move-to 取り込み済み</code></div>
+</div>
+</div>
+</div>
+{% endblock %}

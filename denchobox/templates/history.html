@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}履歴 {{ rec.record_no }}{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center gap-2 mt-3 mb-2">
+  <a href="{{ url('/records/%d' % rec.id) }}" class="btn btn-sm btn-light border"><i class="bi bi-arrow-left"></i></a>
+  <h1 class="h5 fw-bold mb-0">訂正削除履歴 <span class="recno">{{ rec.record_no }}</span></h1>
+  <a class="btn btn-sm btn-light border ms-auto" href="{{ url('/records/%d/print' % rec.id) }}" target="_blank"><i class="bi bi-printer"></i> 印刷</a>
+</div>
+<p class="dbx-sub">この履歴は画面から変更・削除できません（管理者も不可）。各行はハッシュ値で前の行とつながっており、直接の書き換えは整合性チェックで検出されます。</p>
+<div class="dbx-card dbx-card-b audit-zone">
+  {% include "_history_table.html" %}
+  <details class="small"><summary class="text-muted">ハッシュ値を表示</summary>
+    <table class="table table-sm small mt-2"><tr><th>連番</th><th>前の行のハッシュ</th><th>この行のハッシュ</th></tr>
+    {% for h in hist %}<tr><td>{{ h.seq }}</td><td class="hash">{{ h.prev_hash }}</td><td class="hash">{{ h.hash }}</td></tr>{% endfor %}</table>
+  </details>
+</div>
+{% endblock %}

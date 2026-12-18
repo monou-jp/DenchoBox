@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}エラー{% endblock %}
+{% block content %}
+<div class="dbx-card dbx-card-b mt-4 text-center py-5">
+  <div class="display-6 text-muted">{{ error.status_code }}</div>
+  <p class="mt-2">{% if error.status_code == 404 %}ページまたはデータが見つかりません。{% elif error.status_code in (403, 409) %}{{ error.body or 'この操作はできません。' }}{% else %}エラーが発生しました。時間をおいて再度お試しください。{% endif %}</p>
+  <a class="btn btn-light border" href="{{ url('/') }}">トップへ</a>
+</div>
+{% endblock %}

@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_field with context %}
+{% block title %}保存期間・廃棄{% endblock %}
+{% block content %}
+{% include "admin/_nav.html" %}
+<div class="alert alert-light border small">
+  保存期限は取引年月日と設定（{{ '法人' if settings.get('entity_type') == 'corporation' else '個人事業主' }}・{{ settings.get('retention_years') }}年）から自動計算しています。
+  期限を過ぎても<strong>自動では消しません</strong>。廃棄するには「申請」→ 申請者とは別の管理者が<strong>パスワードを再入力して承認</strong>、の2段階が必要です。
+  申請後に取引情報や原本が変更された場合は申請が却下されます。再確認してから申請してください。廃棄しても、取引情報・ハッシュ値・廃棄の記録（誰がいつ承認したか）は残ります。
+</div>
+<div class="dbx-card">
+  <div class="dbx-card-h">保存期限を過ぎたデータ</div>
+  <div class="table-responsive"><table class="table table-dbx table-sm mb-0">
+    <thead><tr><th>整理番号</th><th>取引日</th><th>取引先</th><th class="amount">金額</th><th>保存期限</th><th></th></tr></thead>
+    <tbody>{% for r in candidates %}
+      <tr><td class="recno"><a href="{{ url('/records/%d' % r.id) }}">{{ r.record_no }}</a></td><td>{{ r.txn_date }}</td><td>{{ r.partner_name }}</td><td class="amount">{{ r.amount|yen }}</td><td>{{ r.retention_until }}</td>
+      <td class="text-end"><form method="post" class="d-flex gap-1 justify-content-end">{{ csrf_field() }}<input type="hidden" name="action" value="request"><input type="hidden" name="record_id" value="{{ r.id }}">
+        <input class="form-control form-control-sm" name="reason" placeholder="理由" value="保存期間経過" style="max-width:160px"><button class="btn btn-sm btn-outline-secondary text-nowrap">廃棄を申請</button></form></td></tr>
+    {% else %}<tr><td colspan="6" class="text-center text-muted py-4">保存期限を過ぎたデータはありません</td></tr>{% endfor %}</tbody>
+  </table></div>
+</div>
+<div class="dbx-card mt-3">
+  <div class="dbx-card-h">廃棄の申請と承認</div>
+  <div class="table-responsive"><table class="table table-dbx table-sm mb-0">
+    <thead><tr><th>整理番号</th><th>申請</th><th>理由</th><th>状態</th><th></th></tr></thead>
+    <tbody>{% for q in reqs %}
+      <tr><td class="recno">{{ q.record.record_no }}</td><td class="small">{{ q.requested_at|dt }} {{ q.requested_by.name }}</td><td class="small">{{ q.reason }}</td>
+      <td class="small">{{ {'pending': '承認待ち', 'done': '廃棄済み', 'rejected': '却下'}[q.state] }}{% if q.approved_by %}（{{ q.approved_by.name }} {{ q.approved_at|dt }}）{% endif %}</td>
+      <td class="text-end">{% if q.state == 'pending' %}
+        <form method="post" class="d-flex gap-1 justify-content-end">{{ csrf_field() }}<input type="hidden" name="req_id" value="{{ q.id }}">
+          <input type="password" class="form-control form-control-sm" name="password" placeholder="あなたのパスワード" style="max-width:170px" autocomplete="current-password">
+          <button class="btn btn-sm btn-danger text-nowrap" name="action" value="approve" onclick="return confirm('原本ファイルを物理的に削除します。元に戻せません。よろしいですか？')">承認して廃棄</button>
+          <button class="btn btn-sm btn-light border" name="action" value="reject">却下</button></form>{% endif %}</td></tr>
+    {% else %}<tr><td colspan="5" class="text-center text-muted py-4">申請はありません</td></tr>{% endfor %}</tbody>
+  </table></div>
+</div>
+{% endblock %}

@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_field with context %}
+{% block title %}アカウント{% endblock %}
+{% block content %}
+<h1 class="dbx-page-title">アカウント</h1>
+{% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+<div class="row g-3">
+  <div class="col-md-6">
+    <form class="dbx-card" method="post">{{ csrf_field() }}<input type="hidden" name="action" value="password">
+      <div class="dbx-card-h">パスワードの変更</div>
+      <div class="dbx-card-b">
+        <input type="password" class="form-control mb-2" name="current" placeholder="現在のパスワード" autocomplete="current-password" required>
+        <input type="password" class="form-control mb-2" name="password" placeholder="新しいパスワード（10文字以上）" autocomplete="new-password" required>
+        <input type="password" class="form-control mb-3" name="password2" placeholder="新しいパスワード（確認）" autocomplete="new-password" required>
+        <button class="btn btn-primary">変更する</button>
+      </div></form>
+  </div>
+  <div class="col-md-6">
+    <div class="dbx-card">
+      <div class="dbx-card-h">2要素認証 {% if user.totp_enabled %}<span class="badge text-bg-success">有効</span>{% else %}<span class="badge text-bg-secondary">未設定</span>{% endif %}</div>
+      <div class="dbx-card-b">
+        {% if new_secret %}
+          <p class="small">① 認証アプリ（Google Authenticator、Microsoft Authenticator 等）で下のQRコードを読み取ってください。</p>
+          <div id="qr" class="text-center mb-2"></div>
+          <p class="small text-muted text-center">読み取れない場合はキーを手入力: <code>{{ new_secret }}</code></p>
+          <form method="post">{{ csrf_field() }}<input type="hidden" name="action" value="2fa_enable"><input type="hidden" name="proof" value="{{ proof }}"><input type="hidden" name="secret" value="{{ new_secret }}">
+            <p class="small">② アプリに表示された6桁を入力してください。</p>
+            <div class="input-group"><input class="form-control" name="code" inputmode="numeric" maxlength="6" required><button class="btn btn-primary">有効にする</button></div></form>
+        {% elif user.totp_enabled %}
+          <p class="small">ログイン時にパスワードに加えて確認コードを求めます。</p>
+          <form method="post" class="input-group">{{ csrf_field() }}<input type="hidden" name="action" value="2fa_disable">
+            <input type="password" class="form-control" name="current" placeholder="現在のパスワード" required><button class="btn btn-outline-danger">無効にする</button></form>
+        {% else %}
+          <p class="small">パスワードが漏れても不正ログインされないよう、スマホの認証アプリによる確認を追加できます。取引データを扱うため、管理者は設定をおすすめします。</p>
+          <form method="post">{{ csrf_field() }}<input type="hidden" name="action" value="2fa_start">{% if production %}<input name="current" type="password" required class="form-control mb-2" autocomplete="current-password" placeholder="現在のパスワード">{% endif %}<button class="btn btn-primary">設定を始める</button></form>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+{% if totp_uri %}
+<script src="{{ url('/static/vendor/qrcode.js') }}"></script>
+<script>(function(){ var q = qrcode(0, 'M'); q.addData({{ totp_uri|tojson }}); q.make(); document.getElementById('qr').innerHTML = q.createSvgTag(5, 8); })();</script>
+{% endif %}
+{% endblock %}

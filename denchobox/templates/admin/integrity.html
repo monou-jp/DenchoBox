@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_field with context %}
+{% block title %}整合性チェック{% endblock %}
+{% block content %}
+{% include "admin/_nav.html" %}
+<div class="dbx-card dbx-card-b">
+  <p class="small">次の項目を検証します。末尾の切り詰めや全体の再計算を検知するには、別保管した控えとの照合も必要です。</p>
+  <ol class="small"><li>SQLite の構造・外部キー・追記制限トリガ（SQLite 使用時）</li><li>訂正削除履歴のハッシュチェーン（行の書き換え・削除・挿入）</li><li>操作ログのハッシュチェーン</li>
+    <li>取引情報と履歴の一致（履歴を通さずに取引情報が変えられていないか）</li><li>原本ファイルの SHA-256 を再計算して登録時の値と照合</li></ol>
+  <form method="post">{{ csrf_field() }}<button class="btn btn-primary"><i class="bi bi-shield-check"></i> 今すぐチェック</button></form>
+  <div class="small text-muted mt-2">サーバで <code>python manage.py verify</code> を cron で毎日実行することもできます（異常時は終了コード 1）。</div>
+</div>
+{% if report %}
+<div class="dbx-card mt-3">
+  <div class="dbx-card-h {% if report.ok %}text-success{% else %}text-danger{% endif %}">
+    {% if report.ok %}<i class="bi bi-check-circle-fill"></i> 異常はありません{% else %}<i class="bi bi-exclamation-octagon-fill"></i> 異常が見つかりました{% endif %}
+    <span class="small text-muted fw-normal ms-2">{{ report.at|dt('%Y-%m-%d %H:%M:%S') }}</span></div>
+  <ul class="list-group list-group-flush req-status">
+  {% for it in report['items'] %}
+    <li class="list-group-item"><i class="bi {% if it.ok %}bi-check-circle-fill{% else %}bi-exclamation-triangle-fill{% endif %}"></i>
+      <strong class="small">{{ it.name }}</strong> <span class="small text-muted">{{ it.detail }}</span>
+      {% if it.problems %}<ul class="small text-danger mt-1">{% for p in it.problems %}<li>{{ p }}</li>{% endfor %}</ul>{% endif %}</li>
+  {% endfor %}
+  </ul>
+  <div class="dbx-card-b small">
+    <div>訂正削除履歴 #{{ report.history_count }} の末尾ハッシュ: <span class="hash">{{ report.history_tail }}</span></div>
+    <div>操作ログ #{{ report.oplog_count }} の末尾ハッシュ: <span class="hash">{{ report.oplog_tail }}</span></div>
+    <div class="text-muted mt-1">この値を印刷やメールで控えておくと、後日「その時点までの履歴が丸ごと作り直されていないこと」を確認できます。</div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

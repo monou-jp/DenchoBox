@@ -1,0 +1,21 @@
+name: Contribution consent
+on:
+  pull_request_target:
+    types: [opened, reopened, edited, synchronize, ready_for_review]
+permissions: {}
+jobs:
+  consent:
+    runs-on: ubuntu-latest
+    steps:
+      # No checkout, no secrets, and no interpolation of PR content into shell code.
+      - name: Check agreement in the PR body
+        run: |
+          python3 - <<'PY'
+          import json, os
+          with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as f:
+              pr = json.load(f)["pull_request"]
+          expected = "- [x] [CLA v1.0](https://github.com/monou-jp/DenchoBox/blob/main/CLA.md) に同意し、門王によるソースコード公開を条件としない有償の独自ライセンスでの利用・再許諾を許可します。"
+          lines = (pr["body"] or "").splitlines()
+          if not any(line.strip().replace("[X]", "[x]") == expected for line in lines):
+              raise SystemExit("PR 本文で CLA v1.0 への同意を明示してください。")
+          PY

@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}未確定{% endblock %}
+{% block content %}
+<h1 class="dbx-page-title">未確定のデータ <span class="dbx-sub fw-normal">原本は保存済みです。取引情報（日付・金額・取引先）を確かめて確定してください。</span></h1>
+<div class="dbx-card">
+  <div class="table-responsive">
+  <table class="table table-dbx table-hover mb-0">
+    <thead><tr><th>整理番号</th><th>ファイル</th><th>登録</th><th>入力済み</th><th></th></tr></thead>
+    <tbody>
+    {% for r in drafts %}
+      {% set f = r.current_file() %}
+      <tr>
+        <td class="recno">{{ r.record_no }}</td>
+        <td><i class="bi bi-file-earmark"></i> {{ f.original_name if f else '' }}</td>
+        <td class="small">{{ r.created_at|dt }}<br><span class="text-muted">{{ r.created_by.name if r.created_by else '' }}</span></td>
+        <td class="small">{{ r.txn_date or '' }} {{ r.partner_name }} {{ r.amount|yen }}</td>
+        <td class="text-end"><a class="btn btn-sm btn-primary" href="{{ url('/records/%d' % r.id) }}">確認して確定</a></td>
+      </tr>
+    {% else %}
+      <tr><td colspan="5" class="text-center text-muted py-5"><i class="bi bi-check2-circle fs-3 d-block"></i>未確定のデータはありません</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% endblock %}

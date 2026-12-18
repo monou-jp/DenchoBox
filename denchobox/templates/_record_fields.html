@@ -1,0 +1,47 @@
+{# 取引情報の入力欄（未確定の確定画面・訂正画面で共通）。候補 sugg がある項目には「候補: …」を表示 #}
+<div class="row g-2">
+  <div class="col-6">
+    <label class="form-label small req">取引年月日</label>
+    <input type="date" class="form-control" name="txn_date" value="{{ rec.txn_date or '' }}">
+    {% if sugg.txn_date and not rec.txn_date %}<span class="suggest" data-value="{{ sugg.txn_date }}" onclick="this.previousElementSibling.value=this.dataset.value">候補: {{ sugg.txn_date }}</span>{% endif %}
+  </div>
+  <div class="col-6">
+    <label class="form-label small req">取引金額（円・税込）</label>
+    <input type="text" inputmode="numeric" class="form-control text-end" name="amount" value="{{ rec.amount if rec.amount is not none else '' }}" placeholder="例 33000">
+    {% if sugg.amount and rec.amount is none %}<span class="suggest" data-value="{{ sugg.amount }}" onclick="this.previousElementSibling.value=this.dataset.value">候補: {{ sugg.amount|yen }}</span>{% endif %}
+  </div>
+  <div class="col-12">
+    <label class="form-label small req">取引先</label>
+    <input class="form-control" name="partner_name" list="partner-list" value="{{ rec.partner_name }}" autocomplete="off">
+    <datalist id="partner-list">{% for p in partners %}<option value="{{ p }}">{% endfor %}</datalist>
+    {% if sugg.partner_name and not rec.partner_name %}<span class="suggest" data-value="{{ sugg.partner_name }}" onclick="this.previousElementSibling.previousElementSibling.value=this.dataset.value">候補: {{ sugg.partner_name }}</span>{% endif %}
+  </div>
+  <div class="col-7">
+    <label class="form-label small">書類の種類</label>
+    <select class="form-select" name="doc_type">
+      <option value=""></option>
+      {% set dt_val = rec.doc_type or sugg.doc_type or '' %}
+      {% for d in doc_types %}<option {% if d == dt_val %}selected{% endif %}>{{ d }}</option>{% endfor %}
+      {% if dt_val and dt_val not in doc_types %}<option selected>{{ dt_val }}</option>{% endif %}
+    </select>
+  </div>
+  <div class="col-5">
+    <label class="form-label small">受領／発行</label>
+    <select class="form-select" name="direction">
+      <option value="received" {% if rec.direction == 'received' %}selected{% endif %}>受領した</option>
+      <option value="issued" {% if rec.direction == 'issued' %}selected{% endif %}>発行した</option>
+    </select>
+  </div>
+  <div class="col-7">
+    <label class="form-label small">登録番号（インボイス）</label>
+    <input class="form-control" name="invoice_no" value="{{ rec.invoice_no or sugg.invoice_no or '' }}" placeholder="T + 13桁">
+  </div>
+  <div class="col-5">
+    <label class="form-label small">書類番号</label>
+    <input class="form-control" name="doc_number" value="{{ rec.doc_number }}" placeholder="請求書番号など">
+  </div>
+  <div class="col-12">
+    <label class="form-label small">メモ</label>
+    <textarea class="form-control" name="memo" rows="2">{{ rec.memo }}</textarea>
+  </div>
+</div>

@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pager with context %}
+{% block title %}操作ログ{% endblock %}
+{% block content %}
+{% include "admin/_nav.html" %}
+<form class="dbx-card dbx-card-b row g-2 mx-0 mb-3" method="get">
+  <div class="col-md-3"><input class="form-control form-control-sm" name="user" value="{{ f.user }}" placeholder="ユーザー名"></div>
+  <div class="col-md-3"><select class="form-select form-select-sm" name="action"><option value="">すべての操作</option>
+    {% for k, v in [('login','ログイン関連'),('record.view','閲覧'),('file','原本の表示・ダウンロード'),('export','出力'),('record','データ操作'),('settings','設定変更'),('user','ユーザー管理'),('search','検索'),('purge','廃棄'),('integrity','整合性チェック')] %}
+    <option value="{{ k }}" {% if f.action == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
+  <div class="col-md-2"><input type="date" class="form-control form-control-sm" name="date_from" value="{{ f.date_from }}"></div>
+  <div class="col-md-2"><input type="date" class="form-control form-control-sm" name="date_to" value="{{ f.date_to }}"></div>
+  <div class="col-md-2 d-flex gap-1"><button class="btn btn-sm btn-primary flex-grow-1">絞り込む</button>
+    <a class="btn btn-sm btn-light border" href="?{% for k, v in f.items() if v %}{{ k }}={{ v|urlencode }}&{% endfor %}format=csv" title="CSV">CSV</a></div>
+</form>
+<div class="small text-muted mb-2">{{ total }} 件（新しい順）。操作ログは追記のみで、画面から変更・削除はできません。</div>
+<div class="dbx-card"><div class="table-responsive">
+<table class="table table-dbx table-sm small mb-0">
+  <thead><tr><th>#</th><th>日時</th><th>ユーザー</th><th>IP</th><th>操作</th><th>対象</th><th>詳細</th></tr></thead>
+  <tbody>{% for r in rows %}<tr><td>{{ r.seq }}</td><td class="text-nowrap">{{ r.at|dt('%Y-%m-%d %H:%M:%S') }}</td><td>{{ r.user_name }}</td><td>{{ r.ip }}</td>
+    <td><code>{{ r.action }}</code></td><td>{{ r.target }}</td><td style="white-space:pre-wrap;max-width:420px">{{ r.detail }}</td></tr>{% endfor %}</tbody>
+</table></div></div>
+<div class="mt-2">{{ pager(page, pages, f) }}</div>
+{% endblock %}

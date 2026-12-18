@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}一括出力{% endblock %}
+{% block content %}
+{% include "admin/_nav.html" %}
+<div class="dbx-card dbx-card-b">
+  <p class="small">税務職員等から「ダウンロードの求め」があった場合などに使います。ZIP には次のものが入ります。</p>
+  <ul class="small"><li>原本ファイル（受け取ったまま無変換。差し替えた場合は全版）</li><li>取引情報一覧.csv（取引年月日・金額・取引先・状態など）</li>
+    <li>訂正削除履歴.csv（変更前・変更後・理由・実行者・ハッシュ）</li><li>原本ハッシュ一覧.csv（SHA-256）／README.txt</li></ul>
+  <div class="d-flex flex-wrap gap-2">
+    <a class="btn btn-primary" href="{{ url('/search/export.zip') }}"><i class="bi bi-file-zip"></i> 保存中の全データ</a>
+    {% for y in years %}<a class="btn btn-light border" href="{{ url('/search/export.zip', date_from='%d-01-01' % y, date_to='%d-12-31' % y) }}">{{ y }}年分</a>{% endfor %}
+  </div>
+  <div class="small text-muted mt-3">取り消し済みのデータも含める場合や、取引先・金額で絞り込む場合は「探す」で条件を指定してから「原本ごと一括ダウンロード」を押してください（状態＝取り消し済み で取り消し分のみを出力できます）。</div>
+</div>
+{% endblock %}

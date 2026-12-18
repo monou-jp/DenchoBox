@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}確認コード{% endblock %}
+{% block content %}
+<div class="row justify-content-center mt-5">
+  <div class="col-sm-9 col-md-6 col-lg-4">
+    <form class="dbx-card dbx-card-b" method="post" action="{{ url('/login/2fa', next=next) }}">
+      <input type="hidden" name="_csrf" value="{{ csrf_override }}">
+      <h1 class="h6 fw-bold"><i class="bi bi-shield-lock"></i> 2要素認証</h1>
+      <p class="small text-muted">認証アプリ（Google Authenticator 等）に表示されている6桁の数字を入力してください。</p>
+      {% if error %}<div class="alert alert-danger py-2 small">{{ error }}</div>{% endif %}
+      <input class="form-control form-control-lg text-center mb-3" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" autofocus required>
+      <button class="btn btn-primary w-100">確認</button>
+      <div class="small text-muted mt-3">スマホを紛失した場合は、管理者に2要素認証の解除を依頼してください。</div>
+    </form>
+  </div>
+</div>
+{% endblock %}
